@@ -251,3 +251,5 @@ a { color: inherit; text-decoration: none; }
   .modal { padding: 0; }
   .modal-panel { grid-template-columns: 1fr; grid-template-rows: 34vh 1fr; height: 100%; border-radius: 0; }
 }
+.build-head .mega { font-family: var(--sans); font-weight: 500; font-size: clamp(32px, 4.2vw, 64px); line-height: 1; letter-spacing: -.02em; }
+.build-head .mega em { font-style: normal; }
