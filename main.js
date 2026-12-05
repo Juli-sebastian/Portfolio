@@ -61,17 +61,174 @@
     gsap.set(words, { opacity: 1 });
   }
 
-  /* ---------- Gallery teaser ---------- */
-  if (!reduced) {
-    gsap.fromTo(".gallery-frame img", { yPercent: -8 }, {
-      yPercent: 8, ease: "none",
-      scrollTrigger: { trigger: ".gallery-frame", start: "top bottom", end: "bottom top", scrub: true },
+  /* ---------- Gallery: 3D-Karussell ---------- */
+  const cf = $(".cf"), cfCards = $$(".cf-card"), N = cfCards.length;
+  const lb = $(".lb"), lbStage = $(".lb-stage"), lbCap = $(".lb-cap");
+  const state = { pos: 2 };
+  let current = 2, dragging = false, moved = false, inView = false;
+
+  const render = () => {
+    const cw = cfCards[0].offsetWidth, gap = cw * (innerWidth < 800 ? 0.72 : 0.62);
+    cfCards.forEach((el, i) => {
+      const d = i - state.pos, ad = Math.abs(d);
+      const rot = Math.max(-1, Math.min(1, d)) * -52 * Math.min(1, ad * 1.2 > 1 ? 1 : ad * 1.2);
+      const x = d * gap + Math.sign(d) * Math.min(ad, 1) * cw * 0.34;
+      const z = -Math.min(ad, 3) * 120 - (ad < 1 ? ad * 80 : 80);
+      const s = 1 - Math.min(ad, 3) * 0.04;
+      el.style.transform = `translate3d(calc(-50% + ${x}px), 0, ${z}px) rotateY(${rot}deg) scale(${s})`;
+      el.style.opacity = Math.max(0, 1 - Math.max(0, ad - 0.4) * 0.34);
+      el.style.zIndex = 100 - Math.round(ad * 10);
+      el.style.pointerEvents = ad > 3.2 ? "none" : "auto";
+      el.querySelector(".cf-cap").style.opacity = Math.max(0, 1 - ad * 1.1);
     });
-    gsap.from(".gallery-copy > *", {
-      y: 40, opacity: 0, stagger: 0.12, duration: 1, ease: "power3.out",
-      scrollTrigger: { trigger: ".gallery-copy", start: "top 80%" },
+    const c = Math.max(0, Math.min(N - 1, Math.round(state.pos)));
+    if (c !== current) { current = c; }
+    $("#cf-cur").textContent = String(current + 1).padStart(2, "0");
+    syncVideo();
+  };
+  function syncVideo() {
+    cfCards.forEach((el, i) => {
+      const v = el.querySelector("video");
+      if (!v) return;
+      const on = i === current && inView && !reduced && lb.hidden;
+      if (on && v.paused) v.play().catch(() => {});
+      if (!on && !v.paused) v.pause();
     });
   }
+  $("#cf-tot").textContent = String(N).padStart(2, "0");
+
+  const goTo = (i, dur = 0.9) => {
+    const t = Math.max(0, Math.min(N - 1, i));
+    gsap.killTweensOf(state);
+    if (reduced) { state.pos = t; render(); return; }
+    gsap.to(state, { pos: t, duration: dur, ease: "power3.out", onUpdate: render });
+  };
+
+  // Einflug beim ersten Sichtkontakt
+  state.pos = 2;
+  render();
+  if (!reduced) {
+    ScrollTrigger.create({
+      trigger: cf, start: "top 85%", once: true,
+      onEnter: () => { state.pos = 0; render(); gsap.to(state, { pos: 2, duration: 1.8, ease: "power3.inOut", onUpdate: render }); },
+    });
+    gsap.set(cfCards, { opacity: 0 });
+  }
+  ScrollTrigger.create({ trigger: cf, start: "top bottom", end: "bottom top", onToggle: (s) => { inView = s.isActive; syncVideo(); } });
+  addEventListener("resize", render);
+
+  // Ziehen (Maus + Touch)
+  let sx = 0, sp = 0, lastX = 0, lastT = 0, vel = 0;
+  cf.addEventListener("pointerdown", (e) => {
+    if (e.button > 0) return;
+    gsap.killTweensOf(state);
+    dragging = true; moved = false; sx = lastX = e.clientX; sp = state.pos; lastT = performance.now(); vel = 0;
+    
+  });
+  cf.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - sx;
+    if (e.pointerType === "mouse" && e.buttons === 0) { endDrag(); return; }
+    if (!moved) {
+      if (Math.abs(dx) <= 6) return;
+      moved = true;
+      cf.setPointerCapture(e.pointerId); cf.classList.add("drag");
+    }
+    const step = cfCards[0].offsetWidth * 0.55;
+    state.pos = Math.max(-0.3, Math.min(N - 0.7, sp - dx / step));
+    const now = performance.now(), dt = Math.max(1, now - lastT);
+    vel = ((lastX - e.clientX) / step) / dt * 1000; lastX = e.clientX; lastT = now;
+    render();
+  });
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false; cf.classList.remove("drag");
+    if (!moved) goTo(Math.round(state.pos), 0.4);
+    if (moved) goTo(Math.round(state.pos + Math.max(-1.5, Math.min(1.5, vel * 0.25))), 0.8);
+  };
+  cf.addEventListener("pointerup", endDrag);
+  cf.addEventListener("pointercancel", endDrag);
+
+  // Klick: Seitenkarte holen, Mittelkarte öffnen
+  cfCards.forEach((el, i) => {
+    el.addEventListener("click", () => {
+      if (moved) return;
+      if (i === current) openLb(el); else goTo(i);
+    });
+    el.addEventListener("pointermove", () => {
+      const lab = $(".cursor span"); if (lab) lab.textContent = i === current ? (el.dataset.video ? "Abspielen" : "Öffnen") : "Ansehen";
+    });
+  });
+  cf.setAttribute("data-cursor", "Ziehen");
+
+  $$("[data-cf]").forEach((b) => b.addEventListener("click", () => goTo(current + (b.dataset.cf === "next" ? 1 : -1))));
+  addEventListener("keydown", (e) => {
+    if (!lb.hidden) {
+      if (e.key === "Escape") closeLb();
+      if (e.key === "ArrowRight") showLb(shot + 1);
+      if (e.key === "ArrowLeft") showLb(shot - 1);
+      return;
+    }
+    if (!inView || !$(".modal").hidden) return;
+    if (e.key === "Enter" && document.activeElement === cf) { e.preventDefault(); openLb(cfCards[current]); }
+    if (e.key === "ArrowRight") goTo(current + 1);
+    if (e.key === "ArrowLeft") goTo(current - 1);
+  });
+  // Horizontales Trackpad-Wischen
+  let wheelAcc = 0, wheelLock = false;
+  cf.addEventListener("wheel", (e) => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    if (wheelLock) return;
+    wheelAcc += e.deltaX;
+    if (Math.abs(wheelAcc) > 60) {
+      goTo(current + (wheelAcc > 0 ? 1 : -1)); wheelAcc = 0; wheelLock = true;
+      setTimeout(() => { wheelLock = false; }, 450);
+    }
+  }, { passive: false });
+
+  // Großansicht: pro Album eine Bildstrecke
+  let album = null, shot = 0;
+  const lbPrev = $(".lb-prev"), lbNext = $(".lb-next");
+  function showLb(i) {
+    const d = album.dataset, n = d.video ? 1 : Number(d.count);
+    shot = (i + n) % n;
+    lbStage.innerHTML = d.video
+      ? `<video src="${d.video}" controls autoplay loop muted playsinline></video>`
+      : `<img src="${d.dir}/${String(shot + 1).padStart(2, "0")}.jpg" alt="${d.label}, Bild ${shot + 1}">`;
+    const more = Number(d.total) > n
+      ? ` · <a href="https://gallery-ruddy-six.vercel.app/" target="_blank" rel="noopener">alle ${d.total} in der Gallery</a>` : "";
+    lbCap.innerHTML = `<span>${d.label} · ${d.meta}</span>` + (n > 1 ? `<span>${shot + 1} / ${n}${more}</span>` : "");
+    lbPrev.hidden = lbNext.hidden = n < 2;
+  }
+  function openLb(el) {
+    album = el;
+    lb.hidden = false;
+    showLb(0);
+    syncVideo();
+    if (lenis) lenis.stop(); else document.documentElement.style.overflow = "hidden";
+    gsap.fromTo(".lb-backdrop", { opacity: 0 }, { opacity: 1, duration: 0.35 });
+    gsap.fromTo(".lb-fig", { scale: 0.94, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "power3.out" });
+    $(".lb-close").focus({ preventScroll: true });
+  }
+  function closeLb() {
+    if (lb.hidden) return;
+    gsap.to(".lb-fig, .lb-backdrop", { opacity: 0, duration: 0.25, onComplete: () => {
+      lb.hidden = true; lbStage.innerHTML = "";
+      if (lenis) lenis.start(); else document.documentElement.style.overflow = "";
+      cf.focus({ preventScroll: true });
+      syncVideo();
+    } });
+  }
+  $$("[data-lbclose]").forEach((el) => el.addEventListener("click", closeLb));
+  lbPrev.addEventListener("click", () => showLb(shot - 1));
+  lbNext.addEventListener("click", () => showLb(shot + 1));
+  let swipeX = null;
+  lbStage.addEventListener("pointerdown", (e) => { swipeX = e.clientX; });
+  lbStage.addEventListener("pointerup", (e) => {
+    if (swipeX !== null && Math.abs(e.clientX - swipeX) > 50 && !lbPrev.hidden) showLb(shot + (e.clientX < swipeX ? 1 : -1));
+    swipeX = null;
+  });
 
   /* ---------- 02 Build: horizontale Projekt-Galerie ---------- */
   const track = $(".track"), cards = $$(".card"), cur = $(".build-count .cur");

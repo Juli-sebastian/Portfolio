@@ -22,7 +22,7 @@
   </div>
   <nav class="nav-links">
     <a href="#build">Work</a>
-    <a href="https://gallery-ruddy-six.vercel.app/" target="_blank" rel="noopener">Gallery</a>
+    <a href="#gallery">Gallery</a>
     <a href="#ship">Kontakt</a>
   </nav>
 </header>
@@ -44,15 +44,32 @@
     </div>
   </section>
 
-  <section class="gallery-teaser">
-    <a class="gallery-frame" href="https://gallery-ruddy-six.vercel.app/" target="_blank" rel="noopener" data-cursor="Gallery">
-      <img src="assets/gallery.jpg" alt="Ausschnitt aus der Gallery" loading="lazy">
-    </a>
-    <div class="gallery-copy">
-      <p class="eyebrow">Fotografie & KI-Bilder</p>
-      <a class="link-arrow" href="https://gallery-ruddy-six.vercel.app/" target="_blank" rel="noopener">Zur Gallery <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 7h10M7 2l5 5-5 5"/></svg></a>
+  <section class="gallery" id="gallery">
+    <div class="gallery-head">
+      <p class="eyebrow">Gallery</p>
+      <a class="link-arrow" href="https://gallery-ruddy-six.vercel.app/" target="_blank" rel="noopener">Alle Alben <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 7h10M7 2l5 5-5 5"/></svg></a>
+    </div>
+    <div class="cf" tabindex="0" aria-roledescription="Karussell" aria-label="Gallery-Alben">
+      <div class="cf-card" data-label="Cook's Club Hotels" data-meta="Fotografie · Echter Auftrag" data-dir="assets/gallery/cooks" data-count="7" data-total="29"><div class="cf-face"><img src="assets/gallery/cooks/01.jpg" alt="Cook's Club Hotels" draggable="false" loading="lazy"></div><p class="cf-cap"><b>Cook's Club Hotels</b><span>Fotografie · Echter Auftrag</span></p></div>
+      <div class="cf-card" data-label="Fashion Campaign" data-meta="KI-Bilder · Fiktiv" data-dir="assets/gallery/fashion" data-count="6" data-total="11"><div class="cf-face"><img src="assets/gallery/fashion/01.jpg" alt="Fashion Campaign" draggable="false" loading="lazy"></div><p class="cf-cap"><b>Fashion Campaign</b><span>KI-Bilder · Fiktiv</span></p></div>
+      <div class="cf-card" data-label="HelloFresh Concept" data-meta="KI-Bilder · Fiktiv, nicht verbunden" data-dir="assets/gallery/hellofresh" data-count="6" data-total="6"><div class="cf-face"><img src="assets/gallery/hellofresh/01.jpg" alt="HelloFresh Concept" draggable="false" loading="lazy"></div><p class="cf-cap"><b>HelloFresh Concept</b><span>KI-Bilder · Fiktiv, nicht verbunden</span></p></div>
+      <div class="cf-card" data-label="Oatly Concept" data-meta="KI-Bilder · Fiktiv, nicht verbunden" data-dir="assets/gallery/oatly" data-count="3" data-total="3"><div class="cf-face"><img src="assets/gallery/oatly/01.jpg" alt="Oatly Concept" draggable="false" loading="lazy"></div><p class="cf-cap"><b>Oatly Concept</b><span>KI-Bilder · Fiktiv, nicht verbunden</span></p></div>
+      <div class="cf-card" data-label="TripSplit Spot" data-meta="KI-Video · 7 Sekunden" data-video="assets/video/tripsplit-spot.mp4"><div class="cf-face"><video src="assets/video/tripsplit-spot.mp4" poster="assets/video/tripsplit-spot.jpg" muted loop playsinline preload="none"></video><span class="tag">Video</span></div><p class="cf-cap"><b>TripSplit Spot</b><span>KI-Video · 7 Sekunden</span></p></div>
+    </div>
+    <div class="cf-ui">
+      <button class="cf-btn" data-cf="prev" aria-label="Zurück"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 7H2M7 2L2 7l5 5"/></svg></button>
+      <p class="cf-count"><span id="cf-cur">03</span> / <span id="cf-tot">05</span><em>Ziehen oder Pfeiltasten</em></p>
+      <button class="cf-btn" data-cf="next" aria-label="Weiter"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 7h10M7 2l5 5-5 5"/></svg></button>
     </div>
   </section>
+
+  <div class="lb" role="dialog" aria-modal="true" aria-label="Großansicht" hidden>
+    <div class="lb-backdrop" data-lbclose></div>
+    <figure class="lb-fig"><div class="lb-stage"></div><figcaption class="lb-cap"></figcaption></figure>
+    <button class="lb-btn lb-close" data-lbclose aria-label="Schließen"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2l10 10M12 2L2 12"/></svg></button>
+    <button class="lb-btn lb-prev" aria-label="Vorheriges Bild"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 7H2M7 2L2 7l5 5"/></svg></button>
+    <button class="lb-btn lb-next" aria-label="Nächstes Bild"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 7h10M7 2l5 5-5 5"/></svg></button>
+  </div>
 
   <!-- 02 BUILD -->
   <section class="chapter build" id="build" data-chapter="02" data-name="Build">
